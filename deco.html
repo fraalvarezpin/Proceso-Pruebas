@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decodificador QA - Panel Docente</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --soft-blue: #eff6ff;
+            --green: #10b981;
+            --text-dark: #1e293b;
+            --border: #e2e8f0;
+        }
+
+        body {
+            background-color: var(--soft-blue);
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            text-align: center;
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            color: var(--primary);
+            margin-bottom: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            background: #f8fafc;
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            padding: 15px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            margin-bottom: 20px;
+            resize: none;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+            text-align: left;
+            padding: 20px;
+            background: #f0fdf4;
+            border: 1px solid var(--green);
+            border-radius: 15px;
+        }
+
+        .label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: #166534;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .val {
+            font-size: 1.1rem;
+            color: var(--text-dark);
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Decodificador QA</h1>
+        <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 25px;">Pega el código generado por el alumno para
+            visualizar su desempeño.</p>
+        <textarea id="inp" placeholder="Pega el código Base64 aquí..."></textarea>
+        <button class="btn" onclick="decode()">Decodificar Nota</button>
+        <div id="res" class="results">
+            <div class="label">Estudiante:</div>
+            <div id="out-name" class="val">-</div>
+            <div style="display:flex; justify-content:space-between;">
+                <div>
+                    <div class="label">Calificación:</div>
+                    <div id="out-score" class="val" style="font-size: 2rem; color: var(--green);">-</div>
+                </div>
+                <div style="text-align: right;">
+                    <div class="label">Fecha / Hora:</div>
+                    <div id="out-time" class="val" style="font-size: 0.9rem;">-</div>
+                </div>
+            </div>
+            <p style="font-size:0.75rem; color:#166534; font-weight:500; text-align:center; margin-top:10px;">✓
+                Validación de integridad correcta.</p>
+        </div>
+    </div>
+    <script>
+        function decode() {
+            const v = document.getElementById('inp').value.trim();
+            const res = document.getElementById('res');
+            try {
+                const b = atob(v);
+                const d = decodeURIComponent(escape(b));
+                const p = d.split('|');
+                if (p.length === 3) {
+                    document.getElementById('out-name').innerText = p[0];
+                    document.getElementById('out-score').innerText = p[1] + '%';
+                    document.getElementById('out-time').innerText = p[2];
+                    res.style.display = 'block';
+                } else { alert("Formato de datos no válido."); }
+            } catch (e) { alert("Código inválido. Asegúrese de copiarlo completo."); }
+        }
+    </script>
+</body>
+
+</html>

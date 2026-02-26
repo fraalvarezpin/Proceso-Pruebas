@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master QA: Guía Interactiva del Proceso de Pruebas</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Colores suaves solicitados */
+            --primary-blue: #2563eb;
+            --soft-blue: #eff6ff;
+            --accent-green: #10b981;
+            --soft-green: #f0fdf4;
+            --white: #ffffff;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --sidebar-width: 250px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--white); color: var(--text-dark); display: flex; min-height: 100vh; overflow-x: hidden; }
+
+        /* --- Layout de Triple Columna --- */
+        .sidebar-left {
+            width: var(--sidebar-width);
+            background-color: var(--soft-blue);
+            border-right: 1px solid var(--border);
+            position: fixed; left: 0; height: 100vh;
+            padding: 25px 15px; z-index: 100;
+        }
+
+        .sidebar-right {
+            width: var(--sidebar-width);
+            background-color: var(--soft-green);
+            border-left: 1px solid var(--border);
+            position: fixed; right: 0; height: 100vh;
+            padding: 25px 15px; z-index: 100;
+        }
+
+        .main-content {
+            flex-grow: 1;
+            margin-left: var(--sidebar-width);
+            margin-right: var(--sidebar-width);
+            padding: 40px 50px;
+            max-width: calc(100% - (var(--sidebar-width) * 2));
+        }
+
+        /* --- Menús --- */
+        h1, h2, h3, h4 { font-family: 'Outfit', sans-serif; }
+        .logo { color: var(--primary-blue); font-size: 1.2rem; font-weight: 700; margin-bottom: 25px; line-height: 1.2; }
+        .section-title { font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 12px; letter-spacing: 0.5px; }
+        
+        .nav-item {
+            padding: 10px 12px; border-radius: 8px; cursor: pointer; margin-bottom: 4px;
+            transition: 0.2s; font-size: 0.85rem; font-weight: 500; color: var(--text-muted);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .nav-item:hover { background: rgba(37, 99, 235, 0.05); color: var(--primary-blue); }
+        .nav-item.active { background: var(--primary-blue); color: white; }
+        .nav-item.locked { opacity: 0.5; cursor: not-allowed; }
+        .nav-item.completed::after { content: '✓'; color: var(--accent-green); font-weight: bold; font-size: 0.9rem; }
+        .nav-item.active.completed::after { color: white; }
+
+        .btn-resource {
+            background: white; border: 1px solid var(--border); padding: 12px; border-radius: 10px;
+            text-align: left; cursor: pointer; transition: 0.2s; width: 100%; margin-bottom: 10px;
+        }
+        .btn-resource:hover { border-color: var(--primary-blue); transform: translateY(-2px); }
+        .btn-resource h4 { font-size: 0.85rem; color: var(--primary-blue); margin-bottom: 3px; }
+        .btn-resource p { font-size: 0.7rem; color: var(--text-muted); }
+
+        /* --- Barra de Progreso --- */
+        .progress-header { position: sticky; top: 0; background: rgba(255,255,255,0.9); backdrop-filter: blur(5px); padding: 15px 0; z-index: 50; border-bottom: 1px solid var(--border); margin-bottom: 30px; }
+        .progress-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .progress-bar-bg { height: 6px; background: var(--soft-blue); border-radius: 3px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; width: 0%; background: var(--accent-green); transition: 0.5s ease; }
+
+        /* --- Estilo de Contenido --- */
+        .stage-view { display: none; animation: fadeIn 0.4s; }
+        .stage-view.active { display: block; }
+        .card { background: white; border: 1px solid var(--border); border-radius: 16px; padding: 25px; margin-bottom: 25px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
+        .card h2 { color: var(--primary-blue); margin-bottom: 15px; }
+        .card p { color: var(--text-muted); line-height: 1.6; margin-bottom: 12px; font-size: 0.95rem; }
+        .card ul { margin-left: 20px; color: var(--text-muted); margin-bottom: 12px; font-size: 0.9rem; }
+        .card li { margin-bottom: 6px; }
+
+        /* --- Actividades --- */
+        .activity-box { margin-top: 30px; padding: 20px; border-radius: 12px; background: var(--soft-blue); border: 1px solid var(--border); }
+        .quiz-question { font-weight: 600; margin-bottom: 15px; font-size: 0.95rem; color: var(--text-dark); }
+        .quiz-option { 
+            background: white; border: 1px solid var(--border); padding: 12px; border-radius: 8px; 
+            margin-bottom: 10px; cursor: pointer; transition: 0.2s; font-size: 0.85rem;
+        }
+        .quiz-option:hover:not(.disabled) { border-color: var(--primary-blue); background: var(--soft-blue); }
+        .quiz-option.correct { background: var(--accent-green); color: white; border-color: var(--accent-green); }
+        .quiz-option.incorrect { background: #ef4444; color: white; border-color: #ef4444; }
+
+        /* Matching Activity */
+        .matching-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px; }
+        .match-card { 
+            background: white; border: 1px solid var(--border); padding: 10px; border-radius: 8px; 
+            cursor: pointer; font-size: 0.8rem; text-align: center; display: flex; align-items: center; justify-content: center; min-height: 50px;
+            transition: 0.2s;
+        }
+        .match-card.selected { border-color: var(--primary-blue); background: var(--soft-blue); box-shadow: 0 0 8px rgba(37, 99, 235, 0.1); }
+        .match-card.paired { background: #dcfce7; border-color: var(--accent-green); cursor: default; }
+
+        /* --- Botón Siguiente --- */
+        .nav-controls { display: flex; justify-content: flex-end; margin-top: 30px; }
+        .btn-next {
+            background: var(--accent-green); color: white; border: none; padding: 12px 35px; 
+            border-radius: 10px; font-weight: 600; cursor: pointer; transition: 0.3s;
+            opacity: 0.4; pointer-events: none;
+        }
+        .btn-next.enabled { opacity: 1; pointer-events: auto; transform: scale(1.02); }
+
+        /* --- Gemini Component --- */
+        .ai-panel { background: var(--primary-blue); color: white; border-radius: 14px; padding: 20px; margin-top: 40px; box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.2); }
+        .ai-panel h3 { margin-bottom: 10px; font-size: 1.1rem; }
+        .ai-panel input { width: 100%; padding: 10px; border-radius: 8px; border: none; margin-bottom: 12px; font-size: 0.85rem; }
+        .ai-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-ai { background: var(--accent-green); color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600; }
+        .ai-response { margin-top: 15px; background: rgba(0,0,0,0.1); padding: 12px; border-radius: 10px; font-size: 0.8rem; max-height: 200px; overflow-y: auto; white-space: pre-wrap; line-height: 1.5; border: 1px solid rgba(255,255,255,0.1); }
+
+        /* --- Modales --- */
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); display: none; align-items: center; justify-content: center; z-index: 1000; }
+        .modal { background: white; padding: 35px; border-radius: 20px; position: relative; max-width: 550px; width: 90%; text-align: center; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); }
+        .close-modal { position: absolute; top: 15px; right: 15px; cursor: pointer; font-size: 1.5rem; color: var(--text-muted); }
+
+        /* Ahorcado QA */
+        #hangman-word { font-size: 2.5rem; letter-spacing: 0.8rem; margin: 20px 0; font-weight: 700; color: var(--primary-blue); }
+        .letters-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 20px; }
+        .btn-letter { width: 35px; height: 35px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; background: white; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+        .btn-letter.used { background: var(--border); color: #ccc; cursor: not-allowed; }
+
+        /* Animaciones */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Final View */
+        .final-results { text-align: center; }
+        .b64-code { background: var(--soft-blue); padding: 15px; border-radius: 10px; font-family: monospace; font-size: 0.7rem; word-break: break-all; margin: 15px 0; border: 1px dashed var(--primary-blue); }
+
+        @media (max-width: 1024px) {
+            .sidebar-left, .sidebar-right { display: none; }
+            .main-content { margin: 0; max-width: 100%; padding: 25px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Menú 1: Etapas (Izquierda) -->
+    <aside class="sidebar-left">
+        <div class="logo">Master QA<br><small style="font-weight:400; font-size:0.75rem; color:var(--text-muted)">Interactive Learning Guide</small></div>
+        <p class="section-title">Proceso de Pruebas</p>
+        <nav id="nav-stages">
+            <!-- Cargado por JS -->
+        </nav>
+        <div style="margin-top: auto; font-size: 0.7rem; color: var(--text-muted); text-align: center;">
+            ISTQB v4.0 & ISO 29119
+        </div>
+    </aside>
+
+    <!-- Menú 2: Recursos y Juegos (Derecha) -->
+    <aside class="sidebar-right">
+        <p class="section-title">Consejos de Ingeniería</p>
+        <button class="btn-resource" onclick="showTip('plan')"><h4>📌 Plan de Pruebas</h4><p>Claves para un alcance sólido.</p></button>
+        <button class="btn-resource" onclick="showTip('tc')"><h4>📝 Casos de Prueba</h4><p>Diseño basado en técnicas.</p></button>
+        <button class="btn-resource" onclick="showTip('bug')"><h4>🐞 Reporte de Errores</h4><p>Documentación de fallos.</p></button>
+        <button class="btn-resource" onclick="showTip('kpi')"><h4>📊 Indicadores</h4><p>Métricas de calidad.</p></button>
+
+        <p class="section-title" style="margin-top: 25px;">Zona Interactiva</p>
+        <button class="btn-resource" onclick="startHangman()"><h4>🎮 Ahorcado QA</h4><p>Adivina términos técnicos.</p></button>
+    </aside>
+
+    <!-- Área Principal -->
+    <main class="main-content">
+        <header class="progress-header">
+            <div class="progress-info">
+                <span id="current-stage-name" style="font-weight: 600; color: var(--primary-blue);">Introducción</span>
+                <span id="progress-val" style="font-weight: 700; color: var(--accent-green);">0%</span>
+            </div>
+            <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-bar"></div></div>
+            <div id="motivational-msg" style="margin-top: 10px; font-size: 0.8rem; color: var(--text-muted); min-height: 1.1rem;"></div>
+        </header>
+
+        <section id="stage-content">
+            <!-- Dinámico -->
+        </section>
+
+        <div class="nav-controls">
+            <button id="btn-next" class="btn-next" onclick="goToNext()">Siguiente Etapa →</button>
+        </div>
+
+        <!-- Panel de IA Gemini -->
+        <section class="ai-panel" id="gemini-panel" style="display:none;">
+            <h3>✨ Potenciado por Gemini AI</h3>
+            <p style="font-size: 0.75rem; opacity: 0.85; margin-bottom: 10px;">Genera artefactos de prueba reales basados en la etapa actual.</p>
+            <div id="ai-auth">
+                <input type="password" id="api-key" placeholder="Pega tu API_KEY aquí...">
+                <button class="btn-ai" onclick="saveApiKey()">Activar Asistente</button>
+                <div style="font-size: 0.65rem; margin-top: 5px; font-family: monospace;">const API_KEY = 'TU_API_KEY';</div>
+            </div>
+            <div id="ai-tools" style="display:none;">
+                <div class="ai-buttons">
+                    <button class="btn-ai" onclick="runAI('tc')">Generar Casos</button>
+                    <button class="btn-ai" onclick="runAI('bug')">Diseñar Bug Report</button>
+                    <button class="btn-ai" onclick="runAI('strat')">Estrategia de Riesgos</button>
+                </div>
+                <div id="ai-output" class="ai-response">Esperando consulta...</div>
+            </div>
+        </section>
+
+        <!-- Resultados Finales -->
+        <div id="final-stats" class="card final-results" style="display:none; margin-top: 40px; border: 2px solid var(--accent-green);">
+            <h2 style="color: var(--accent-green);">🎉 ¡Capacitación Completada!</h2>
+            <p>Has dominado los fundamentos del proceso de pruebas de software.</p>
+            <div style="font-size: 1.25rem; font-weight: 600; margin: 15px 0;">
+                <span id="res-st-name">Nombre</span><br>
+                Calificación: <span id="res-score">100</span>%
+            </div>
+            <p style="font-size: 0.75rem;">Código único para validación docente:</p>
+            <div id="res-code" class="b64-code"></div>
+            <button class="btn-ai" style="padding: 12px 25px;" onclick="copyCode()">Copiar Código</button>
+        </div>
+    </main>
+
+    <!-- Modales -->
+    <div id="overlay" class="overlay">
+        <div class="modal">
+            <span class="close-modal" onclick="closeModal()">×</span>
+            <div id="modal-content"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA ---
+        let API_KEY = '';
+        
+        const stages = [
+            {
+                id: 0,
+                title: "Definición del Proceso",
+                text: "El proceso de pruebas es un conjunto de actividades relacionadas lógicamente para evaluar un componente o sistema. No es una fase aislada, sino un flujo continuo que busca encontrar fallos y dar confianza en la calidad.",
+                concepts: [
+                    "Propósito: Mitigar riesgos y proveer información.",
+                    "Alcance: Desde el análisis de requisitos hasta el cierre.",
+                    "Calidad: No es absoluta, es el cumplimiento de necesidades."
+                ],
+                quiz: {
+                    q: "¿Cuál es el propósito principal del proceso de pruebas?",
+                    o: ["Escribir código sin errores.", "Encontrar fallos y proveer confianza.", "Demostrar que no hay errores."],
+                    a: 1
+                },
+                match: {
+                    q: "Relaciona los fundamentos:",
+                    pairs: [["Prueba", "Evaluación activa"], ["Calidad", "Cumplimiento"], ["Riesgo", "Evento incierto"]]
+                }
+            },
+            {
+                id: 1,
+                title: "Planificación de la Prueba",
+                text: "Es la actividad de mayor importancia donde se definen objetivos, alcance, recursos y cronograma. Aquí se redacta el Plan Maestro de Pruebas.",
+                concepts: [
+                    "Identificar riesgos del producto y del proyecto.",
+                    "Estimar esfuerzos y asignar recursos.",
+                    "Definir criterios de entrada y salida."
+                ],
+                quiz: {
+                    q: "¿Qué documento es el resultado principal de esta etapa?",
+                    o: ["Script de Automatización.", "Plan de Prueba.", "Informe de Incidente."],
+                    a: 1
+                },
+                match: {
+                    q: "Une elementos del plan:",
+                    pairs: [["Alcance", "Qué se probará"], ["Criterios", "Cuándo parar"], ["Recursos", "Quién probará"]]
+                }
+            },
+            {
+                id: 2,
+                title: "Monitorización y Control",
+                text: "La monitorización evalúa si el progreso coincide con el plan mediante métricas. El control es la acción correctiva ante desviaciones detectadas.",
+                concepts: [
+                    "Seguimiento de métricas (Densidad de defectos).",
+                    "Ajuste del cronograma o alcance si es necesario.",
+                    "Informes de progreso (Status Report)."
+                ],
+                quiz: {
+                    q: "¿Qué se busca en la monitorización?",
+                    o: ["Ejecutar scripts.", "Comparar progreso real vs plan.", "Corregir vulnerabilidades."],
+                    a: 1
+                },
+                match: {
+                    q: "Relaciona métrica y uso:",
+                    pairs: [["Burn-down", "Ritmo de avance"], ["Eficiencia", "Tiempo de ejecución"], ["Severidad", "Impacto del fallo"]]
+                }
+            },
+            {
+                id: 3,
+                title: "Análisis de la Prueba",
+                text: "Analizar la 'base de prueba' (requisitos, arquitectura) para identificar QUÉ es lo que se debe probar. Se determinan las condiciones de prueba.",
+                concepts: [
+                    "Identificar inconsistencias en los requisitos.",
+                    "Definir las condiciones de prueba verificables.",
+                    "Priorizar áreas de mayor riesgo técnico."
+                ],
+                quiz: {
+                    q: "¿De dónde se extraen las condiciones de prueba?",
+                    o: ["Del código fuente.", "De la base de prueba.", "Del manual del usuario."],
+                    a: 1
+                },
+                match: {
+                    q: "Relaciona actividades:",
+                    pairs: [["Requisito", "Base de prueba"], ["Condición", "Qué probar"], ["Analista", "Persona a cargo"]]
+                }
+            },
+            {
+                id: 4,
+                title: "Diseño de la Prueba",
+                text: "Transformar las condiciones en casos de prueba (Scripts) y datos de prueba. Se seleccionan las técnicas adecuadas.",
+                concepts: [
+                    "Caja Negra: Enfoque funcional.",
+                    "Caja Blanca: Enfoque estructural (código).",
+                    "Casos con pasos y resultados esperados."
+                ],
+                quiz: {
+                    q: "¿Cuál es una técnica de diseño de Caja Negra?",
+                    o: ["Prueba de flujo de datos.", "Partición de equivalencia.", "Cobertura de condiciones."],
+                    a: 1
+                },
+                match: {
+                    q: "Asocia técnica y tipo:",
+                    pairs: [["Clases Equiv.", "Caja Negra"], ["McCabbe", "Caja Blanca"], ["Ataques", "Caja Gris"]]
+                }
+            },
+            {
+                id: 5,
+                title: "Implementación",
+                text: "Preparar los procedimientos de prueba y comprobar el entorno de pruebas. Asegurar que todo esté 'lista de salida' para ejecutar.",
+                concepts: [
+                    "Crear scripts manuales o automatizados.",
+                    "Extraer y cargar datos de prueba.",
+                    "Probar el entorno para evitar falsos negativos."
+                ],
+                quiz: {
+                    q: "¿Cuál es el objetivo principal de la implementación?",
+                    o: ["Detectar bugs críticos.", "Preparar entorno y scripts.", "Entrevistar desarrolladores."],
+                    a: 1
+                },
+                match: {
+                    q: "Relaciona preparativos:",
+                    pairs: [["Entorno", "Infraestructura"], ["Script", "Pasos detallados"], ["Data", "Valores de entrada"]]
+                }
+            },
+            {
+                id: 6,
+                title: "Ejecución de la Prueba",
+                text: "Ejecutar los casos de prueba, registrar resultados y comparar los reales contra los esperados. Reportar incidentes si hay diferencias.",
+                concepts: [
+                    "Ejecución manual o automatizada de scripts.",
+                    "Registro del estado: Pass, Fail, Blocked.",
+                    "Gestión de defectos y evidencias."
+                ],
+                quiz: {
+                    q: "¿Qué se debe hacer al encontrar un resultado inesperado?",
+                    o: ["Borrar el caso.", "Reportar un incidente.", "Cambiar el requerimiento."],
+                    a: 1
+                },
+                match: {
+                    q: "Estados de un test:",
+                    pairs: [["Pass", "Coincidencia"], ["Fail", "Diferencia"], ["Blocked", "Imposible correr"]]
+                }
+            },
+            {
+                id: 7,
+                title: "Compleción de la Prueba",
+                text: "Cierre de actividades. Se entregan informes finales y se analizan lecciones aprendidas para futuros ciclos.",
+                concepts: [
+                    "Redacción del Informe de Resumen de Pruebas.",
+                    "Archivado de planes y scripts de regresión.",
+                    "Cierre de defectos pendientes aceptados."
+                ],
+                quiz: {
+                    q: "¿Qué se evalúa al final del proceso?",
+                    o: ["El código del software.", "Lecciones aprendidas y métricas.", "El sueldo de los testers."],
+                    a: 1
+                },
+                match: {
+                    q: "Pasos de cierre:",
+                    pairs: [["Lecciones", "Mejora continua"], ["Informe", "Resultados finales"], ["Archi. Assets", "Reusabilidad"]]
+                }
+            }
+        ];
+
+        // --- STATE ---
+        let currentIdx = 0;
+        let unlocked = [0];
+        let quizDone = false;
+        let matchDone = false;
+        let scores = Array(stages.length).fill(0);
+        let studentName = "";
+
+        // --- APP LOGIC ---
+        function renderMenu() {
+            const nav = document.getElementById('nav-stages');
+            nav.innerHTML = '';
+            stages.forEach((s, i) => {
+                const item = document.createElement('div');
+                item.className = `nav-item ${i === currentIdx ? 'active' : ''} ${unlocked.includes(i) ? '' : 'locked'} ${scores[i] >= 100 ? 'completed' : ''}`;
+                item.innerHTML = `<span>${s.title}</span>`;
+                item.onclick = () => { if(unlocked.includes(i)) loadStage(i); };
+                nav.appendChild(item);
+            });
+        }
+
+        function loadStage(idx) {
+            currentIdx = idx;
+            quizDone = (scores[idx] >= 50);
+            matchDone = (scores[idx] >= 100);
+            
+            const stage = stages[idx];
+            document.getElementById('current-stage-name').innerText = stage.title;
+            const content = document.getElementById('stage-content');
+            
+            content.innerHTML = `
+                <div class="stage-view active">
+                    <div class="card">
+                        <h2>${stage.title}</h2>
+                        <p>${stage.text}</p>
+                        <ul>${stage.concepts.map(c => `<li>${c}</li>`).join('')}</ul>
+                    </div>
+                    
+                    <div class="activity-box">
+                        <p class="quiz-question">Actividad 1: Quiz de Etapa</p>
+                        <p style="font-size:0.8rem; margin-bottom:12px; color:var(--text-muted)">${stage.quiz.q}</p>
+                        <div class="quiz-options">
+                            ${stage.quiz.o.map((o, i) => `<div class="quiz-option ${quizDone ? 'disabled' : ''}" onclick="checkQuiz(${i}, this)">${o}</div>`).join('')}
+                        </div>
+                    </div>
+
+                    <div class="activity-box">
+                        <p class="quiz-question">Actividad 2: Relacionar Conceptos</p>
+                        <div class="matching-grid" id="match-grid">
+                            ${renderMatching(stage.match.pairs)}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            if(quizDone) markQuizAsDone();
+            if(matchDone) markMatchAsDone();
+            
+            updateProg();
+            renderMenu();
+            checkGated();
+            
+            document.getElementById('gemini-panel').style.display = idx > 0 ? 'block' : 'none';
+        }
+
+        // Quiz
+        function checkQuiz(i, el) {
+            if(quizDone) return;
+            const correct = stages[currentIdx].quiz.a;
+            if(i === correct) {
+                el.classList.add('correct');
+                quizDone = true;
+                scores[currentIdx] += 50;
+                document.getElementById('motivational-msg').innerText = "¡Bien hecho! Superaste el quiz.";
+            } else {
+                el.classList.add('incorrect');
+                document.getElementById('motivational-msg').innerText = "Vuelve a leer para encontrar la respuesta.";
+            }
+            checkGated();
+        }
+
+        function markQuizAsDone() {
+            const opts = document.querySelectorAll('.quiz-option');
+            const correct = stages[currentIdx].quiz.a;
+            opts.forEach((o, i) => {
+                o.classList.add('disabled');
+                if(i === correct) o.classList.add('correct');
+            });
+        }
+
+        // Matching
+        let firstChoice = null;
+        let pairsMatched = 0;
+        function renderMatching(pairs) {
+            let lefts = pairs.map(p => p[0]);
+            let rights = pairs.map(p => p[1]).sort(() => Math.random() - 0.5);
+            let html = '<div style="display:flex; flex-direction:column; gap:8px;">';
+            lefts.forEach(l => html += `<div class="match-card" data-val="${l}" data-side="L" onclick="matchSelect(this)">${l}</div>`);
+            html += '</div><div style="display:flex; flex-direction:column; gap:8px;">';
+            rights.forEach(r => html += `<div class="match-card" data-val="${r}" data-side="R" onclick="matchSelect(this)">${r}</div>`);
+            return html + '</div>';
+        }
+
+        function matchSelect(el) {
+            if(matchDone || el.classList.contains('paired')) return;
+            if(!firstChoice) {
+                firstChoice = el;
+                el.classList.add('selected');
+                return;
+            }
+            if(firstChoice === el) {
+                el.classList.remove('selected');
+                firstChoice = null;
+                return;
+            }
+            
+            const side1 = firstChoice.getAttribute('data-side');
+            const side2 = el.getAttribute('data-side');
+            if(side1 === side2) {
+                firstChoice.classList.remove('selected');
+                firstChoice = el;
+                el.classList.add('selected');
+                return;
+            }
+
+            const val1 = firstChoice.getAttribute('data-val');
+            const val2 = el.getAttribute('data-val');
+            const pairs = stages[currentIdx].match.pairs;
+            const isMatch = pairs.some(p => (p[0] === val1 && p[1] === val2) || (p[0] === val2 && p[1] === val1));
+
+            if(isMatch) {
+                firstChoice.classList.add('paired');
+                el.classList.add('paired');
+                pairsMatched++;
+                if(pairsMatched === 3) {
+                    matchDone = true;
+                    scores[currentIdx] += 50;
+                    document.getElementById('motivational-msg').innerText = "¡Excelente! Has dominado esta etapa.";
+                    pairsMatched = 0;
+                }
+            } else {
+                document.getElementById('motivational-msg').innerText = "Relación incorrecta. Intenta de nuevo.";
+            }
+            firstChoice.classList.remove('selected');
+            firstChoice = null;
+            checkGated();
+        }
+
+        function markMatchAsDone() {
+            document.querySelectorAll('.match-card').forEach(m => m.classList.add('paired'));
+        }
+
+        // Flow
+        function checkGated() {
+            const btn = document.getElementById('btn-next');
+            if(quizDone && matchOk || (quizDone && matchDone)) {
+                btn.classList.add('enabled');
+                if(!unlocked.includes(currentIdx + 1) && currentIdx < stages.length - 1) {
+                    unlocked.push(currentIdx + 1);
+                    renderMenu();
+                }
+            } else {
+                btn.classList.remove('enabled');
+            }
+        }
+
+        function goToNext() {
+            if(currentIdx < stages.length - 1) {
+                loadStage(currentIdx + 1);
+            } else {
+                finishCourse();
+            }
+        }
+
+        function updateProg() {
+            const total = stages.length;
+            const completed = scores.filter(s => s >= 100).length;
+            const p = Math.round((completed / total) * 100);
+            document.getElementById('progress-bar').style.width = p + '%';
+            document.getElementById('progress-val').innerText = p + '%';
+        }
+
+        // Final
+        function finishCourse() {
+            document.getElementById('stage-content').style.display = 'none';
+            document.getElementById('gemini-panel').style.display = 'none';
+            document.getElementById('btn-next').style.display = 'none';
+            document.getElementById('final-stats').style.display = 'block';
+
+            const avg = Math.round(scores.reduce((a,b)=>a+b, 0) / stages.length);
+            document.getElementById('res-st-name').innerText = studentName;
+            document.getElementById('res-score').innerText = avg;
+
+            const time = new Date().toLocaleString();
+            const data = `${studentName}|${avg}|${time}`;
+            const b64 = btoa(unescape(encodeURIComponent(data)));
+            document.getElementById('res-code').innerText = b64;
+        }
+
+        function copyCode() {
+            navigator.clipboard.writeText(document.getElementById('res-code').innerText);
+            alert("Código copiado al portapapeles.");
+        }
+
+        // --- GEMINI ---
+        function saveApiKey() {
+            const key = document.getElementById('api-key').value;
+            if(key) {
+                API_KEY = key;
+                document.getElementById('ai-auth').style.display = 'none';
+                document.getElementById('ai-tools').style.display = 'block';
+            }
+        }
+
+        async function runAI(type) {
+            const out = document.getElementById('ai-output');
+            out.innerText = "Consultando a Gemini...";
+            const stName = stages[currentIdx].title;
+            let prompt = "";
+            
+            if(type === 'tc') prompt = `Genera un Caso de Prueba profesional para la etapa de: ${stName}.`;
+            if(type === 'bug') prompt = `Redacta un Bug Report formal basado en la etapa: ${stName}.`;
+            if(type === 'strat') prompt = `Sugiere una estrategia de prueba basada en riesgos para: ${stName}.`;
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${API_KEY}`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                });
+                const data = await response.json();
+                out.innerText = data.candidates[0].content.parts[0].text;
+            } catch (e) {
+                out.innerText = "Error: Verifica tu API KEY o conexión.";
+            }
+        }
+
+        // --- EXTRAS ---
+        function closeModal() { document.getElementById('overlay').style.display = 'none'; }
+        function showTip(k) {
+            const tips = {
+                plan: ["Elaborar un Plan de Pruebas", "Incluir siempre: Alcance, Criterios de Entrada/Salida, Estimación y Matriz de Riesgos del Producto."],
+                tc: ["Diseñar Casos de Pruebas", "Utiliza técnicas como Partición de Equivalencia y Valores Límite para optimizar el esfuerzo."],
+                bug: ["Reportar Errores", "Un buen reporte incluye: Pasos detallados, Resultado Esperado vs Real, Prioridad y Evidencias."],
+                kpi: ["Generar Indicadores", "Mide la Densidad de Defectos y la Eficacia de Detección (DRE) para evaluar el proceso."]
+            };
+            document.getElementById('modal-content').innerHTML = `<h3>${tips[k][0]}</h3><p style="margin-top:15px; color:var(--text-muted)">${tips[k][1]}</p>`;
+            document.getElementById('overlay').style.display = 'flex';
+        }
+
+        // Game
+        const words = ['ISTQB', 'CALIDAD', 'DEFECTO', 'SCRIPT', 'ENTORNO', 'ENFOQUE', 'METRICA'];
+        let tw, tw_g, t_m;
+        function startHangman() {
+            tw = words[Math.floor(Math.random()*words.length)];
+            tw_g = Array(tw.length).fill('_');
+            t_m = 0;
+            renderGame();
+            document.getElementById('overlay').style.display = 'flex';
+        }
+
+        function renderGame() {
+            document.getElementById('modal-content').innerHTML = `
+                <h3>🎮 Ahorcado QA</h3>
+                <div id="hangman-word">${tw_g.join(' ')}</div>
+                <p>Errores: ${t_m}/6</p>
+                <div class="letters-grid">${'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('').map(l => `<button class="btn-letter" onclick="guess('${l}', this)">${l}</button>`).join('')}</div>
+            `;
+        }
+
+        window.guess = (l, btn) => {
+            if(btn.classList.contains('used')) return;
+            btn.classList.add('used');
+            if(tw.includes(l)) {
+                tw.split('').forEach((c,i) => { if(c === l) tw_g[i] = l; });
+            } else { t_m++; }
+            renderGame();
+            if(!tw_g.includes('_')) alert('¡Victoria! Has depurado el término.');
+            if(t_m >= 6) alert('Game Over. Se cerró la build. Era: ' + tw);
+        };
+
+        window.onload = () => {
+            studentName = prompt("Ingresa tu nombre:") || "QA Learner";
+            renderMenu();
+            loadStage(0);
+        };
+    </script>
+</body>
+</html>
