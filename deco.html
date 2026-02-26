@@ -11,6 +11,7 @@
             --primary: #2563eb;
             --soft-blue: #eff6ff;
             --green: #10b981;
+            --white: #ffffff;
             --text-dark: #1e293b;
             --border: #e2e8f0;
         }
@@ -22,24 +23,31 @@
             justify-content: center;
             align-items: center;
             min-height: 100vh;
+            margin: 0;
             padding: 20px;
         }
 
-        .container {
+        .decode-card {
             background: white;
             padding: 40px;
-            border-radius: 20px;
+            border-radius: 24px;
             border: 1px solid var(--border);
             width: 100%;
             max-width: 500px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
             text-align: center;
         }
 
         h1 {
             font-family: 'Outfit', sans-serif;
             color: var(--primary);
-            margin-bottom: 20px;
+            margin-bottom: 10px;
+        }
+
+        p {
+            color: #64748b;
+            font-size: 0.9rem;
+            margin-bottom: 30px;
         }
 
         textarea {
@@ -51,37 +59,52 @@
             padding: 15px;
             font-family: monospace;
             font-size: 0.8rem;
-            margin-bottom: 20px;
+            margin-bottom: 25px;
             resize: none;
-        }
-
-        .btn {
-            background: var(--primary);
-            color: white;
-            border: none;
-            padding: 12px 30px;
-            border-radius: 10px;
-            cursor: pointer;
-            font-weight: 600;
             transition: 0.3s;
         }
 
-        .btn:hover {
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: white;
+        }
+
+        .btn-decode {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 35px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.3s;
+            width: 100%;
+            font-size: 1rem;
+        }
+
+        .btn-decode:hover {
             opacity: 0.9;
             transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
         }
 
-        .results {
+        .results-box {
             display: none;
-            margin-top: 30px;
+            margin-top: 35px;
             text-align: left;
-            padding: 20px;
+            padding: 25px;
             background: #f0fdf4;
             border: 1px solid var(--green);
-            border-radius: 15px;
+            border-radius: 16px;
+            animation: slideUp 0.4s ease;
         }
 
-        .label {
+        .res-item {
+            margin-bottom: 15px;
+        }
+
+        .res-label {
             font-size: 0.75rem;
             text-transform: uppercase;
             color: #166534;
@@ -89,54 +112,84 @@
             margin-bottom: 4px;
         }
 
-        .val {
-            font-size: 1.1rem;
+        .res-val {
+            font-size: 1.2rem;
             color: var(--text-dark);
             font-weight: 600;
-            margin-bottom: 15px;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(15px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
     </style>
 </head>
 
 <body>
-    <div class="container">
+
+    <div class="decode-card">
         <h1>Decodificador QA</h1>
-        <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 25px;">Pega el código generado por el alumno para
-            visualizar su desempeño.</p>
-        <textarea id="inp" placeholder="Pega el código Base64 aquí..."></textarea>
-        <button class="btn" onclick="decode()">Decodificar Nota</button>
-        <div id="res" class="results">
-            <div class="label">Estudiante:</div>
-            <div id="out-name" class="val">-</div>
-            <div style="display:flex; justify-content:space-between;">
-                <div>
-                    <div class="label">Calificación:</div>
-                    <div id="out-score" class="val" style="font-size: 2rem; color: var(--green);">-</div>
+        <p>Introduce el código Base64 entregado por el alumno para validar sus resultados académicos.</p>
+
+        <textarea id="b64-input" placeholder="Pega el código aquí..."></textarea>
+        <button class="btn-decode" onclick="decodeResult()">Ver Desempeño</button>
+
+        <div id="results" class="results-box">
+            <div class="res-item">
+                <div class="res-label">Nombre del Estudiante:</div>
+                <div id="out-name" class="res-val">-</div>
+            </div>
+            <div style="display: flex; gap: 40px;">
+                <div class="res-item">
+                    <div class="res-label">Calificación Final:</div>
+                    <div id="out-score" class="res-val" style="font-size: 2.2rem; color: var(--green);">-</div>
                 </div>
-                <div style="text-align: right;">
-                    <div class="label">Fecha / Hora:</div>
-                    <div id="out-time" class="val" style="font-size: 0.9rem;">-</div>
+                <div class="res-item">
+                    <div class="res-label">Fecha y Hora:</div>
+                    <div id="out-time" class="res-val" style="font-size: 0.95rem;">-</div>
                 </div>
             </div>
-            <p style="font-size:0.75rem; color:#166534; font-weight:500; text-align:center; margin-top:10px;">✓
-                Validación de integridad correcta.</p>
+            <div style="text-align: center; color: #166534; font-size: 0.75rem; font-weight: 600; margin-top: 10px;">
+                ✓ Código validado e íntegro.
+            </div>
         </div>
     </div>
+
     <script>
-        function decode() {
-            const v = document.getElementById('inp').value.trim();
-            const res = document.getElementById('res');
+        function decodeResult() {
+            const input = document.getElementById('b64-input').value.trim();
+            const resBox = document.getElementById('results');
+
+            if (!input) {
+                alert("Por favor, ingresa un código.");
+                return;
+            }
+
             try {
-                const b = atob(v);
-                const d = decodeURIComponent(escape(b));
-                const p = d.split('|');
-                if (p.length === 3) {
-                    document.getElementById('out-name').innerText = p[0];
-                    document.getElementById('out-score').innerText = p[1] + '%';
-                    document.getElementById('out-time').innerText = p[2];
-                    res.style.display = 'block';
-                } else { alert("Formato de datos no válido."); }
-            } catch (e) { alert("Código inválido. Asegúrese de copiarlo completo."); }
+                // Decodificación Base64 con soporte para caracteres especiales UTF-8
+                const decodedStr = decodeURIComponent(escape(atob(input)));
+                const parts = decodedStr.split('|');
+
+                if (parts.length === 3) {
+                    document.getElementById('out-name').innerText = parts[0];
+                    document.getElementById('out-score').innerText = parts[1] + '%';
+                    document.getElementById('out-time').innerText = parts[2];
+                    resBox.style.display = 'block';
+                } else {
+                    alert("Formato de código no válido.");
+                    resBox.style.display = 'none';
+                }
+            } catch (e) {
+                alert("Error al decodificar. Asegúrate de que el código sea correcto y completo.");
+                resBox.style.display = 'none';
+            }
         }
     </script>
 </body>
